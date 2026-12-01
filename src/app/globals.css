@@ -2375,30 +2375,66 @@ section {
   padding-top: 12px;
 }
 
-/* ===== Menu mobile: hover, toque e foco nos itens ===== */
+/* ===== Nome do cabeçalho: efeito "código" ===== */
+.brand-txt {
+  display: inline-block;
+  white-space: nowrap
+}
+
+.brand-caret {
+  margin-left: -4px;
+  color: var(--v3);
+  font: 500 .8em 'JetBrains Mono', monospace;
+  animation: caret 1.1s steps(1) infinite
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .brand-caret {
+    animation: none
+  }
+}
+
+/* ===== Menu mobile: itens com "prompt" de terminal, hover, toque e item atual ===== */
 .mpanel a {
-  position: relative
+  position: relative;
+  padding: 15px 4px 15px 30px;
+  color: var(--mu)
 }
 
 .mpanel a::before {
-  content: "";
+  content: ">";
   position: absolute;
-  left: 0;
+  left: 6px;
   top: 50%;
-  width: 3px;
-  height: 55%;
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--v3), var(--v5));
-  transform: translateY(-50%) scaleY(0);
-  transition: transform .3s cubic-bezier(.2, .7, .2, 1);
+  font: 500 15px 'JetBrains Mono', monospace;
+  color: var(--v3);
+  opacity: 0;
+  transform: translate(-10px, -50%);
+  transition: opacity .25s ease, transform .35s cubic-bezier(.2, .7, .2, 1);
   pointer-events: none
 }
 
-.mpanel a[aria-current="page"]::before {
-  transform: translateY(-50%) scaleY(1)
+.mpanel a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--v5), transparent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform .45s cubic-bezier(.2, .7, .2, 1);
+  pointer-events: none
 }
 
-/* cada propriedade com o seu próprio atraso: a cascata de entrada não atrasa mais o hover */
+/* estado normal (fechado) e aberto: cada propriedade tem o seu atraso, então a cascata de entrada não atrasa o hover */
 .mpanel a {
   transition: opacity .3s ease, transform .4s cubic-bezier(.2, .7, .2, 1), color .2s ease, background-color .25s ease, padding-left .3s cubic-bezier(.2, .7, .2, 1)
 }
@@ -2407,44 +2443,121 @@ section {
   transition: opacity .3s ease calc(var(--i) * 55ms + 90ms), transform .4s cubic-bezier(.2, .7, .2, 1) calc(var(--i) * 55ms + 90ms), color .2s ease, background-color .25s ease, padding-left .3s cubic-bezier(.2, .7, .2, 1)
 }
 
+/* item atual (a seção em que você está) */
+.mpanel a[aria-current="page"] {
+  color: var(--v3);
+  background: linear-gradient(90deg, rgba(124, 58, 237, .12), transparent 80%)
+}
+
+.mpanel a[aria-current="page"]::before {
+  opacity: 1;
+  transform: translate(0, -50%)
+}
+
+.mpanel a[aria-current="page"]::after {
+  transform: scaleX(1)
+}
+
+/* toque (celular) e hover (mouse) */
 .mpanel a:active {
   color: var(--tx);
-  padding-left: 16px;
-  background: linear-gradient(90deg, rgba(124, 58, 237, .2), transparent 75%)
+  padding-left: 36px;
+  background: linear-gradient(90deg, rgba(124, 58, 237, .22), transparent 80%)
 }
 
 .mpanel a:active::before {
-  transform: translateY(-50%) scaleY(1)
+  opacity: 1;
+  transform: translate(0, -50%)
 }
 
 @media (hover:hover) {
   .mpanel a:hover {
     color: var(--tx);
-    padding-left: 16px;
-    background: linear-gradient(90deg, rgba(124, 58, 237, .14), transparent 75%)
+    padding-left: 36px;
+    background: linear-gradient(90deg, rgba(124, 58, 237, .14), transparent 80%)
   }
 
   .mpanel a:hover::before {
-    transform: translateY(-50%) scaleY(1)
+    opacity: 1;
+    transform: translate(0, -50%)
   }
-}
 
-.mpanel a[aria-current="page"]:hover,
-.mpanel a[aria-current="page"]:active {
-  color: var(--v3)
+  .mpanel a:hover::after {
+    transform: scaleX(1)
+  }
+
+  .mpanel a[aria-current="page"]:hover {
+    color: var(--v3)
+  }
 }
 
 .mpanel a:focus-visible {
   outline: 2px solid var(--v4);
   outline-offset: -2px;
   border-radius: 6px;
-  padding-left: 16px
+  color: var(--tx);
+  padding-left: 36px
+}
+
+/* botão de contato no fim do menu */
+.mpanel a.mcta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 0 24px;
+  min-height: 52px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #7C3AED, #6D28D9);
+  color: #fff;
+  font-weight: 600;
+  font-size: 17px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 8px 24px -12px rgba(124, 58, 237, .8)
+}
+
+.mpanel a.mcta::before,
+.mpanel a.mcta::after {
+  display: none
+}
+
+.mpanel a.mcta span {
+  display: inline-block;
+  transition: transform .3s cubic-bezier(.2, .7, .2, 1)
+}
+
+.mpanel a.mcta:active {
+  padding-left: 24px;
+  background: linear-gradient(180deg, #6D28D9, #5B21B6)
+}
+
+.mpanel a.mcta:active span {
+  transform: translate(2px, -2px)
+}
+
+@media (hover:hover) {
+  .mpanel a.mcta:hover {
+    padding-left: 24px;
+    color: #fff;
+    background: linear-gradient(180deg, #8B5CF6, #7C3AED)
+  }
+
+  .mpanel a.mcta:hover span {
+    transform: translate(2px, -2px)
+  }
+}
+
+.mpanel a.mcta[aria-current="page"] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 0 0 2px rgba(196, 181, 253, .55), 0 8px 24px -12px rgba(124, 58, 237, .8)
 }
 
 @media (prefers-reduced-motion:reduce) {
 
   .mpanel a,
-  .mpanel a::before {
+  .mpanel a::before,
+  .mpanel a::after,
+  .mpanel a.mcta span {
     transition: none !important
   }
 }
