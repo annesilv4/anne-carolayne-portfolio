@@ -27,8 +27,8 @@ export const ABOUT = {
             detail: 'Iniciei meus estudos em desenvolvimento web por meio do curso Conectar, da Rocketseat. Em seguida, aprofundei meus conhecimentos com o Discover e estudei os fundamentos de Git e GitHub.'
         },
         {
-            title: 'Formação · EBAC',
-            detail: 'Ampliei meus conhecimentos em desenvolvimento Front-end e Back-end, aprofundando meus estudos em tecnologias e ferramentas utilizadas no desenvolvimento de aplicações web.'
+            title: 'Em andamento · Formação EBAC',
+            detail: 'Atualmente, curso Desenvolvimento Full Stack em Python pela EBAC, aprofundando meus conhecimentos em desenvolvimento Front-end e Back-end, além de tecnologias e ferramentas utilizadas na construção de aplicações web.'
         },
         {
             title: '2025–2026 · Experiência profissional na LXP EAD',

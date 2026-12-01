@@ -6,7 +6,7 @@ import '@fontsource/jetbrains-mono/500.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Anne | Desenvolvedora Front-end',
+  title: 'Anne Carolayne | Desenvolvedora Front-end',
   description:
     'Anne Carolayne, desenvolvedora front-end com experiência em React, Next.js e TypeScript. Portfólio com projetos, habilidades e contato.',
 };

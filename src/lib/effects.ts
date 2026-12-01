@@ -176,51 +176,57 @@ export function initEffects(): () => void {
     );
     after(a, () => heroSp.forEach((s) => (s.style.transform = '')));
   };
-  // Nome no cabeçalho: efeito "decodificar". As letras embaralham em símbolos de código
+  // Nome (cabeçalho e rodapé): efeito "decodificar". As letras embaralham em símbolos de código
   // ({ } < / > 0 1 ...) e vão se resolvendo da esquerda para a direita até o nome real.
-  const brandEl = document.querySelector<HTMLElement>('.brand-txt');
   const CODE = '01{}</>[]()=+*#;$_';
-  let brandAnim: { stop: () => void } | null = null;
-  const restoreBrand = () => {
-    if (!brandEl) return;
-    brandEl.textContent = brandEl.dataset.text ?? '';
-    brandEl.style.width = '';
-    brandEl.style.overflow = '';
+  const makeDecoder = (el: HTMLElement | null) => {
+    let anim: { stop: () => void } | null = null;
+    const restore = () => {
+      if (!el) return;
+      el.textContent = el.dataset.text ?? el.textContent ?? '';
+      el.style.width = '';
+      el.style.overflow = '';
+    };
+    stops.push(restore);
+    const play = (duration = 1.1, delay = 0.15) => {
+      if (!el) return;
+      const final = el.dataset.text ?? el.textContent ?? '';
+      try {
+        anim?.stop();
+      } catch {
+        /* nada */
+      }
+      // trava a largura do nome real: os símbolos têm larguras diferentes e não podem empurrar o resto
+      el.textContent = final;
+      el.style.width = '';
+      el.style.width = `${el.getBoundingClientRect().width}px`;
+      el.style.overflow = 'hidden';
+      const n = final.length;
+      let lastTick = -1;
+      anim = track(
+        animate(0, 1, {
+          duration,
+          delay,
+          ease: 'linear',
+          onUpdate: (p: number) => {
+            const tick = Math.floor(p * duration * 26); // troca os símbolos ~26x por segundo, sem tremer a 60fps
+            if (tick === lastTick) return;
+            lastTick = tick;
+            const fixed = Math.floor(p * (n + 4)) - 2; // quantas letras já estão certas
+            el.textContent = final
+              .split('')
+              .map((c, i) => (c === ' ' || i < fixed ? c : CODE[Math.floor(Math.random() * CODE.length)]))
+              .join('');
+          },
+          onComplete: restore,
+        }),
+      );
+    };
+    return play;
   };
-  const playBrand = (duration = 1.1, delay = 0.15) => {
-    if (!brandEl) return;
-    const final = brandEl.dataset.text ?? brandEl.textContent ?? '';
-    try {
-      brandAnim?.stop();
-    } catch {
-      /* nada */
-    }
-    // trava a largura do nome real: os símbolos têm larguras diferentes e não podem empurrar o menu
-    brandEl.textContent = final;
-    brandEl.style.width = '';
-    brandEl.style.width = `${brandEl.getBoundingClientRect().width}px`;
-    brandEl.style.overflow = 'hidden';
-    const n = final.length;
-    let lastTick = -1;
-    let chars = final.split('');
-    brandAnim = track(
-      animate(0, 1, {
-        duration,
-        delay,
-        ease: 'linear',
-        onUpdate: (p: number) => {
-          const tick = Math.floor(p * duration * 26); // troca os símbolos ~26x por segundo, sem tremer a 60fps
-          if (tick === lastTick) return;
-          lastTick = tick;
-          const fixed = Math.floor(p * (n + 4)) - 2; // quantas letras já estão certas
-          chars = final.split('').map((c, i) => (c === ' ' || i < fixed ? c : CODE[Math.floor(Math.random() * CODE.length)]));
-          brandEl.textContent = chars.join('');
-        },
-        onComplete: restoreBrand,
-      }),
-    );
-  };
-  stops.push(restoreBrand);
+  const brandDecode = makeDecoder(document.querySelector<HTMLElement>('.brand-txt'));
+  const footDecode = makeDecoder(document.querySelector<HTMLElement>('.foot-name'));
+  const playBrand = brandDecode;
   playHeroEls();
   playBrand();
 
@@ -333,20 +339,9 @@ export function initEffects(): () => void {
     });
   });
 
-  // Nome no rodapé: sobe da máscara toda vez que o rodapé aparece
-  const footSp = Array.from(document.querySelectorAll<HTMLElement>('.foot-brand .ln>span'));
+  // Nome no rodapé: decodifica toda vez que o rodapé aparece
   const foot = document.querySelector('.foot');
-  if (foot && footSp.length) {
-    const hideFoot = () => footSp.forEach((s) => hide(s, 'transform', 'translateY(110%)'));
-    hideFoot();
-    reveal(foot, 0.3, hideFoot, () => {
-      const a = track(
-        animate(footSp, { transform: ['translateY(110%)', 'translateY(0%)'] }, { duration: 0.85, delay: stagger(0.1, { startDelay: 0.1 }), ease }),
-      );
-      after(a, () => footSp.forEach((s) => (s.style.transform = '')));
-      return a;
-    });
-  }
+  if (foot) reveal(foot, 0.3, () => { }, () => void footDecode(1.1, 0.1));
 
   /* ------------------------------------------------------------------
    * 4) Efeitos ligados à rolagem (parallax discreto e barra de progresso)
@@ -378,6 +373,9 @@ export function initEffects(): () => void {
   stops.push(
     hover('.brand', () => {
       playBrand(0.6, 0);
+    }),
+    hover('.foot-brand', () => {
+      footDecode(0.6, 0);
     }),
     hover('.hcta', (el) => {
       to(el, { scale: 1.04 }, 0.25);

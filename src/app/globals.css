@@ -2204,6 +2204,27 @@ section {
   color: var(--mu)
 }
 
+/* Nome do rodapé: cursor piscando, igual ao do cabeçalho */
+.foot-brand .foot-line {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 2px
+}
+
+.foot-brand .foot-caret {
+  display: inline;
+  color: var(--v3);
+  font: 500 17px/1 'JetBrains Mono', monospace;
+  animation: caret 1.1s steps(1) infinite
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .foot-brand .foot-caret {
+    animation: none
+  }
+}
+
 .foot-links {
   display: flex;
   gap: 24px
@@ -2366,13 +2387,21 @@ section {
   padding: 0 clamp(20px, 4vw, 72px);
 }
 
+/* Rodapé: o bloco principal e o copyright são independentes */
 .foot .wrap {
+  display: block;
   max-width: 1680px;
   padding: 0 clamp(20px, 4vw, 72px);
 }
 
-.foot .foot-in .foot-copy {
-  padding-top: 12px;
+.foot .foot-copy {
+  margin: 20px 0 0;
+  /* espaço acima do divisor */
+  padding-top: 20px;
+  /* espaço entre o divisor e o texto */
+  border-top: 1px solid var(--ln);
+  font-size: 14px;
+  color: var(--mu);
 }
 
 /* ===== Nome do cabeçalho: efeito "código" ===== */
