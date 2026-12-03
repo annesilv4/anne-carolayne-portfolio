@@ -65,11 +65,11 @@ export default function Contact() {
     return (
         <section id="contato" className="sec">
             <div className="wrap">
-                <SectionHead num="04" label="Contato" lines={['Vamos construir', <>algo juntos<em>.</em></>]} />
+                <SectionHead num="04" label="Contato" lines={[<>Fale comigo<em>.</em></>]} />
                 <div className="contact">
                     <div className="rv">
                         <p className="sub">
-                            Está com uma vaga aberta ou quer conversar sobre front-end? Fale comigo por um destes canais ou pelo formulário.
+                            Está com uma vaga aberta ou quer conversar sobre front-end? Escreva por um destes canais ou pelo formulário.
                         </p>
                         <div className="links">
                             {CONTACTS.map((c) => (

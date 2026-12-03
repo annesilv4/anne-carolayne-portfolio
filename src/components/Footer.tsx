@@ -1,4 +1,5 @@
 import { CONTACTS, PROFILE } from '@/data/content';
+import CurrentYear from './CurrentYear';
 
 export default function Footer() {
     const gh = CONTACTS.find((c) => c.id === 'github');
@@ -7,7 +8,6 @@ export default function Footer() {
         { label: 'GitHub', href: gh?.href ?? null },
         { label: 'LinkedIn', href: li?.href ?? null },
     ];
-    const year = new Date().getFullYear();
 
     return (
         <footer className="foot">
@@ -16,10 +16,10 @@ export default function Footer() {
                     <a className="foot-brand" href="#inicio" aria-label={`${PROFILE.name}, voltar ao início`}>
                         <span>
                             <span className="foot-line">
-                                <b className="foot-name" data-text={PROFILE.name}>{PROFILE.name}</b>
+                                <b className="foot-name" data-text={PROFILE.name} aria-hidden="true">{PROFILE.name}</b>
                                 <span className="foot-caret" aria-hidden="true">_</span>
                             </span>
-                            <small>{PROFILE.role}</small>
+                            <small aria-hidden="true">{PROFILE.role}</small>
                         </span>
                     </a>
                     <nav className="foot-links" aria-label="Redes e contato">
@@ -37,7 +37,7 @@ export default function Footer() {
                         <a href="#contato">Contato</a>
                     </nav>
                 </div>
-                <p className="foot-copy">© {year} {PROFILE.name}. Todos os direitos reservados.</p>
+                <p className="foot-copy">© <CurrentYear /> {PROFILE.name}</p>
             </div>
         </footer>
     );

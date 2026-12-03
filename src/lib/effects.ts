@@ -4,10 +4,14 @@ type Ease = [number, number, number, number];
 type Stop = () => void;
 
 /**
- * Animações de entrada, rolagem, loops e microinterações da página.
+ * Animações de entrada, rolagem e microinterações da página.
  * Chame dentro de um useEffect e use o retorno como cleanup (seguro no StrictMode).
  *
- * Regra do projeto: nenhum efeito acompanha o ponteiro (sem cursor customizado, rastros ou tilt).
+ * Regras do projeto:
+ * - nenhum efeito da página acompanha o ponteiro (sem cursor customizado ou rastros);
+ *   a única exceção é a inclinação da cena 3D do hero, feita dentro de hero-scene.ts;
+ * - cada revelação toca uma única vez, na primeira vez que o elemento aparece;
+ * - com "reduzir movimento" ligado, tudo fica estático.
  */
 export function initEffects(): () => void {
   const $$ = <T extends Element = HTMLElement>(sel: string) => Array.from(document.querySelectorAll<T>(sel));
@@ -20,52 +24,22 @@ export function initEffects(): () => void {
   };
 
   /* ------------------------------------------------------------------
-   * 1) Loops em CSS: pausam fora da tela / aba oculta e SEMPRE retomam.
-   *    O CSS lê --hps (página) e --vps (cada bloco).
+   * 1) Barra de rolagem: acende enquanto a página rola e apaga quando para.
+   *    O CSS lê --sb / --sbf (o Chrome só repinta a barra quando uma variável muda).
+   *    As variáveis são escritas só no início e no fim da rolagem, não a cada evento.
    * ------------------------------------------------------------------ */
-  const page = document.querySelector<HTMLElement>('.page');
-  const refreshLoops = () => {
-    const h = window.innerHeight || 0;
-    $$('.hero,.marq,.sec,.foot').forEach((e) => {
-      const r = e.getBoundingClientRect();
-      const v = r.bottom > -160 && r.top < h + 160 ? 'running' : 'paused';
-      if (e.style.getPropertyValue('--vps') !== v) e.style.setProperty('--vps', v);
-    });
-    if (page) {
-      if (document.hidden) page.style.setProperty('--hps', 'paused');
-      else if (page.style.getPropertyValue('--hps')) page.style.removeProperty('--hps');
-    }
-  };
-  let rq = 0;
-  const schedule = () => {
-    if (rq) return;
-    rq = requestAnimationFrame(() => {
-      rq = 0;
-      refreshLoops();
-    });
-  };
-  on(window, 'scroll', schedule, { passive: true });
-  on(document, 'scroll', schedule, true);
-  on(window, 'resize', schedule);
-  on(document, 'visibilitychange', schedule);
-  const timer = window.setInterval(refreshLoops, 1500);
-  stops.push(() => {
-    window.clearInterval(timer);
-    if (rq) cancelAnimationFrame(rq);
-    $$('.hero,.marq,.sec,.foot').forEach((e) => e.style.removeProperty('--vps'));
-    page?.style.removeProperty('--hps');
-  });
-  refreshLoops();
-
-  // Barra de rolagem: acende enquanto a página rola e apaga quando para (o CSS lê --sb / --sbf;
-  // o Chrome só repinta a barra quando uma variável CSS muda, não com classe ou atributo)
   const root = document.documentElement;
   let scrollingTimer = 0;
+  let lit = false;
   const flagScrolling = () => {
-    root.style.setProperty('--sb', '#8B5CF6');
-    root.style.setProperty('--sbf', '#8B5CF6');
+    if (!lit) {
+      lit = true;
+      root.style.setProperty('--sb', '#8B5CF6');
+      root.style.setProperty('--sbf', '#8B5CF6');
+    }
     window.clearTimeout(scrollingTimer);
     scrollingTimer = window.setTimeout(() => {
+      lit = false;
       root.style.removeProperty('--sb');
       root.style.removeProperty('--sbf');
     }, 900);
@@ -101,22 +75,32 @@ export function initEffects(): () => void {
       ev.preventDefault();
       return;
     }
-    if (reduce) return; // o navegador rola sozinho (há scroll-margin-top no CSS)
     const id = a.getAttribute('href')?.slice(1);
     const t = id ? document.getElementById(id) : null;
     if (!t) return;
+    // o foco acompanha a navegação (teclado e leitores de tela continuam a partir da seção)
+    const focusTarget = () => {
+      if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+      t.focus({ preventScroll: true });
+    };
+    if (reduce) {
+      requestAnimationFrame(focusTarget); // o navegador rola sozinho (há scroll-margin-top no CSS)
+      return;
+    }
     ev.preventDefault();
     stopScroll();
     const from = se.scrollTop;
     const to = Math.max(0, t.getBoundingClientRect().top + from - (id === 'inicio' ? 0 : 68));
     se.style.scrollBehavior = 'auto';
+    history.replaceState(null, '', `#${id}`);
     scrollAnim = animate(from, to, {
-      duration: Math.min(1.4, 0.55 + Math.abs(to - from) / 3200),
+      duration: Math.min(1.2, 0.5 + Math.abs(to - from) / 3600),
       ease: [0.65, 0, 0.35, 1] as Ease,
       onUpdate: (v: number) => se.scrollTo(0, v),
       onComplete: () => {
         scrollAnim = null;
         se.style.scrollBehavior = '';
+        focusTarget();
       },
     });
   };
@@ -124,11 +108,11 @@ export function initEffects(): () => void {
   (['wheel', 'touchstart', 'keydown'] as const).forEach((t) => on(window, t, stopScroll, { passive: true }));
   stops.push(stopScroll);
 
-  // Com "reduzir movimento" ligado: loops e âncoras já foram tratados, o resto fica estático.
+  // Com "reduzir movimento" ligado: o resto fica estático.
   if (reduce) return () => stops.reverse().forEach((s) => s());
 
   /* ------------------------------------------------------------------
-   * 3) Entradas e rolagem (Motion)
+   * 3) Entradas (Motion)
    * ------------------------------------------------------------------ */
   const ease: Ease = [0.2, 0.7, 0.2, 1];
   const touched = new Set<HTMLElement>(); // elementos cujo estilo inline precisamos restaurar
@@ -157,27 +141,18 @@ export function initEffects(): () => void {
     });
     return a;
   };
-  const hero = document.getElementById('inicio');
 
-  // Entrada do hero (toca ao carregar e de novo quando a pessoa volta ao topo)
+  // Entrada do hero (só ao carregar)
   const heroEls = $$('.m-in');
-  const heroSp = Array.from(document.querySelectorAll<HTMLElement>('#inicio h1 .ln>span'));
-  const playHeroEls = () => {
-    heroEls.forEach((e) => hide(e, 'opacity', '0'));
-    const a = track(
-      animate(heroEls, { opacity: [0, 1], y: [28, 0] }, { duration: 0.9, delay: stagger(0.1, { startDelay: 0.1 }), ease }),
-    );
-    after(a, () => heroEls.forEach(clear));
-  };
-  const playHeroTitle = () => {
-    heroSp.forEach((s) => hide(s, 'transform', 'translateY(110%)'));
-    const a = track(
-      animate(heroSp, { transform: ['translateY(110%)', 'translateY(0%)'] }, { duration: 0.95, delay: stagger(0.1, { startDelay: 0.25 }), ease }),
-    );
-    after(a, () => heroSp.forEach((s) => (s.style.transform = '')));
-  };
-  // Nome (cabeçalho e rodapé): efeito "decodificar". As letras embaralham em símbolos de código
-  // ({ } < / > 0 1 ...) e vão se resolvendo da esquerda para a direita até o nome real.
+  heroEls.forEach((e) => hide(e, 'opacity', '0'));
+  const heroIn = track(
+    animate(heroEls, { opacity: [0, 1], y: [20, 0] }, { duration: 0.8, delay: stagger(0.08, { startDelay: 0.35 }), ease }),
+  );
+  after(heroIn, () => heroEls.forEach(clear));
+
+  // Nome (cabeçalho e rodapé): efeito "decodificar". As letras passam por símbolos de código
+  // ({ } < / > 0 1 ...) e se resolvem da esquerda para a direita até o nome real.
+  // O texto embaralhado fica com aria-hidden; o nome acessível vem do aria-label do link.
   const CODE = '01{}</>[]()=+*#;$_';
   const makeDecoder = (el: HTMLElement | null) => {
     let anim: { stop: () => void } | null = null;
@@ -188,7 +163,7 @@ export function initEffects(): () => void {
       el.style.overflow = '';
     };
     stops.push(restore);
-    const play = (duration = 1.1, delay = 0.15) => {
+    return (duration = 1.1, delay = 0.15) => {
       if (!el) return;
       const final = el.dataset.text ?? el.textContent ?? '';
       try {
@@ -209,7 +184,7 @@ export function initEffects(): () => void {
           delay,
           ease: 'linear',
           onUpdate: (p: number) => {
-            const tick = Math.floor(p * duration * 26); // troca os símbolos ~26x por segundo, sem tremer a 60fps
+            const tick = Math.floor(p * duration * 22); // troca os símbolos ~22x por segundo
             if (tick === lastTick) return;
             lastTick = tick;
             const fixed = Math.floor(p * (n + 4)) - 2; // quantas letras já estão certas
@@ -222,38 +197,28 @@ export function initEffects(): () => void {
         }),
       );
     };
-    return play;
   };
   const brandDecode = makeDecoder(document.querySelector<HTMLElement>('.brand-txt'));
   const footDecode = makeDecoder(document.querySelector<HTMLElement>('.foot-name'));
-  const playBrand = brandDecode;
-  playHeroEls();
-  playBrand();
+  // espera a fonte do nome carregar: a largura travada precisa ser a da fonte final
+  let alive = true;
+  stops.push(() => (alive = false));
+  (document.fonts?.ready ?? Promise.resolve()).then(() => {
+    if (alive) brandDecode();
+  });
 
-  // Revelação repetível: esconde quando o elemento sai da tela por completo e toca de novo
-  // sempre que ele volta (em toda visita, não só na primeira).
-  const THRESHOLDS = Array.from({ length: 21 }, (_, i) => i / 20);
-  const reveal = (el: Element, amount: number, hideIt: () => void, play: () => { stop: () => void } | void) => {
-    let armed = true; // começa escondido, aguardando entrar
-    let running: { stop: () => void } | void;
+  // Revelação única: toca na primeira vez que o elemento entra na tela e depois para de observar.
+  const reveal = (el: Element, amount: number, play: () => void) => {
     const io = new IntersectionObserver(
       (entries) => {
         const e = entries[entries.length - 1];
         const big = e.intersectionRect.height >= window.innerHeight * 0.45; // elementos mais altos que a tela
-        if (armed && e.isIntersecting && (e.intersectionRatio >= amount || big)) {
-          armed = false;
-          running = play();
-        } else if (!armed && !e.isIntersecting) {
-          armed = true;
-          try {
-            running?.stop();
-          } catch {
-            /* nada */
-          }
-          hideIt();
+        if (e.isIntersecting && (e.intersectionRatio >= amount || big)) {
+          io.disconnect();
+          play();
         }
       },
-      { threshold: THRESHOLDS },
+      { threshold: [0, amount, 0.5, 1] },
     );
     io.observe(el);
     stops.push(() => io.disconnect());
@@ -263,153 +228,72 @@ export function initEffects(): () => void {
   $$('h1,h2').forEach((h) => {
     const sp = Array.from(h.querySelectorAll<HTMLElement>('.ln>span'));
     if (!sp.length) return;
-    if (h.closest('.hero')) {
-      playHeroTitle();
-      return;
-    }
-    const hideIt = () => sp.forEach((s) => hide(s, 'transform', 'translateY(110%)'));
-    hideIt();
-    reveal(h, 0.4, hideIt, () => {
+    sp.forEach((s) => hide(s, 'transform', 'translateY(110%)'));
+    const play = () => {
       const a = track(
-        animate(sp, { transform: ['translateY(110%)', 'translateY(0%)'] }, { duration: 0.95, delay: stagger(0.1), ease }),
+        animate(
+          sp,
+          { transform: ['translateY(110%)', 'translateY(0%)'] },
+          { duration: 0.9, delay: stagger(0.1, { startDelay: h.closest('.hero') ? 0.15 : 0 }), ease },
+        ),
       );
       after(a, () => sp.forEach((s) => (s.style.transform = '')));
-      return a;
-    });
+    };
+    if (h.closest('.hero')) play();
+    else reveal(h, 0.4, play);
   });
-
-  // Replay: quando a maior parte do hero sai da tela, a entrada é "rearmada";
-  // ao voltar a aparecer, toca de novo (em toda visita, não só na primeira).
-  if (hero) {
-    let armed = false;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const ratio = entries[entries.length - 1].intersectionRatio;
-        if (ratio <= 0.25 && !armed) {
-          armed = true;
-          heroEls.forEach((e) => hide(e, 'opacity', '0'));
-          heroSp.forEach((s) => hide(s, 'transform', 'translateY(110%)'));
-          window.dispatchEvent(new Event('hero:reset'));
-        } else if (ratio >= 0.4 && armed) {
-          armed = false;
-          playHeroEls();
-          playHeroTitle();
-          playBrand();
-          window.dispatchEvent(new Event('hero:replay'));
-        }
-      },
-      { threshold: [0, 0.1, 0.25, 0.4, 0.55, 0.7, 1] },
-    );
-    io.observe(hero);
-    stops.push(() => io.disconnect());
-  }
 
   // Linha de abertura de cada seção
   const secs = $$('.sec');
   secs.forEach((sc) => {
     sc.classList.add('pre');
-    reveal(sc, 0.05, () => sc.classList.remove('in'), () => void sc.classList.add('in'));
+    reveal(sc, 0.05, () => sc.classList.add('in'));
   });
   stops.push(() => secs.forEach((sc) => sc.classList.remove('pre', 'in')));
 
-  // Revelações .rv
+  // Revelações .rv (elementos vizinhos que entram juntos ganham um pequeno atraso escalonado)
   $$('.rv').forEach((el) => {
-    const hideIt = () => hide(el, 'opacity', '0');
-    hideIt();
-    reveal(el, 0.12, hideIt, () => {
-      const a = track(animate(el, { opacity: [0, 1], y: [32, 0] }, { duration: 0.85, ease }));
+    hide(el, 'opacity', '0');
+    const siblings = el.parentElement ? Array.from(el.parentElement.children).filter((c) => c.classList.contains('rv')) : [];
+    const delay = Math.max(0, siblings.indexOf(el)) * 0.08;
+    reveal(el, 0.12, () => {
+      const a = track(animate(el, { opacity: [0, 1], y: [24, 0] }, { duration: 0.8, delay, ease }));
       after(a, () => clear(el));
-      return a;
     });
   });
 
-  // Grupos com filhos escalonados
-  ['.tags', '.chips', '.path', '.facts', '.links'].forEach((sel) => {
-    $$(sel).forEach((g) => {
-      const kids = Array.from(g.children) as HTMLElement[];
-      const hideIt = () => kids.forEach((k) => hide(k, 'opacity', '0'));
-      hideIt();
-      reveal(g, 0.3, hideIt, () => {
-        const a = track(
-          animate(kids, { opacity: [0, 1], y: [14, 0] }, { duration: 0.6, delay: stagger(0.06, { startDelay: 0.15 }), ease }),
-        );
-        after(a, () => kids.forEach(clear));
-        return a;
-      });
-    });
-  });
-
-  // Nome no rodapé: decodifica toda vez que o rodapé aparece
+  // Nome no rodapé: decodifica na primeira vez que o rodapé aparece
   const foot = document.querySelector('.foot');
-  if (foot) reveal(foot, 0.3, () => { }, () => void footDecode(1.1, 0.1));
+  if (foot) reveal(foot, 0.3, () => footDecode(1.1, 0.1));
 
   /* ------------------------------------------------------------------
-   * 4) Efeitos ligados à rolagem (parallax discreto e barra de progresso)
+   * 4) Ligados à rolagem: parallax discreto do visual 3D e barra de progresso
    * ------------------------------------------------------------------ */
-  const linked = (el: Element | string, keyframes: Record<string, number[]>, opts: Parameters<typeof scroll>[1]) => {
-    const a = track(animate(el as Element, keyframes, { ease: 'linear' }));
+  const linked = (el: Element, keyframes: Record<string, number[]>, opts: Parameters<typeof scroll>[1]) => {
+    const a = track(animate(el, keyframes, { ease: 'linear' }));
     stops.push(scroll(a, opts));
     touched.add(el as HTMLElement);
   };
-  $$('.pc').forEach((pc) => {
-    const n = pc.querySelector('.num');
-    if (n) linked(n, { y: [24, -24] }, { target: pc, offset: ['start end', 'end start'] });
-  });
-  $$('.sh h2').forEach((h) => linked(h, { y: [36, -36] }, { target: h, offset: ['start end', 'end start'] }));
-  if (hero) {
-    const text = document.getElementById('heroText');
-    if (text) linked(text, { opacity: [1, 0], y: [0, -40] }, { target: hero, offset: ['start start', '70% start'] });
-    const vis = hero.querySelector('.vis');
-    if (vis) linked(vis, { y: [0, -70] }, { target: hero, offset: ['start start', 'end start'] });
-  }
+  const hero = document.getElementById('inicio');
+  const vis = hero?.querySelector('.vis');
+  if (hero && vis) linked(vis, { y: [0, -48] }, { target: hero, offset: ['start start', 'end start'] });
   const bar = document.getElementById('progress');
   if (bar) linked(bar, { scaleX: [0, 1] }, undefined);
 
   /* ------------------------------------------------------------------
    * 5) Microinterações (só em dispositivos com hover real)
    * ------------------------------------------------------------------ */
-  const to = (el: Element, v: Record<string, number>, d: number, e?: Ease) =>
-    animate(el, v, e ? { duration: d, ease: e } : { duration: d });
+  const to = (el: Element, v: Record<string, number>, d: number) => animate(el, v, { duration: d });
   stops.push(
     hover('.brand', () => {
-      playBrand(0.6, 0);
+      brandDecode(0.6, 0);
     }),
     hover('.foot-brand', () => {
       footDecode(0.6, 0);
     }),
-    hover('.hcta', (el) => {
-      to(el, { scale: 1.04 }, 0.25);
-      return () => to(el, { scale: 1 }, 0.3);
-    }),
-    press('.links a', (el) => {
-      to(el, { scale: 0.98 }, 0.12);
-      return () => to(el, { scale: 1 }, 0.25);
-    }),
-    hover('.sk', (el) => {
-      const ic = el.querySelector('.sk-ic');
-      if (ic) to(ic, { scale: 1.08, rotate: -4 }, 0.35, ease);
-      return () => {
-        if (ic) to(ic, { scale: 1, rotate: 0 }, 0.4, ease);
-      };
-    }),
-    hover('.btn', (el) => {
-      to(el, { scale: 1.03, y: -2 }, 0.25);
-      return () => to(el, { scale: 1, y: 0 }, 0.3);
-    }),
-    press('.btn', (el) => {
-      to(el, { scale: 0.96 }, 0.12);
-      return () => to(el, { scale: 1 }, 0.25);
-    }),
-    hover('.tags li', (el) => {
-      to(el, { y: -3 }, 0.2);
-      return () => to(el, { y: 0 }, 0.25);
-    }),
-    hover('.pc', (el) => {
-      const m = el.querySelector('.shot');
-      if (m) to(m, { scale: 1.035, y: -4 }, 0.5, ease);
-      return () => {
-        if (m) to(m, { scale: 1, y: 0 }, 0.5, ease);
-      };
+    press('.btn, .links a', (el) => {
+      to(el, { scale: 0.97 }, 0.1);
+      return () => to(el, { scale: 1 }, 0.2);
     }),
   );
 

@@ -14,13 +14,13 @@ export default function About() {
                 />
                 <div className="about">
                     <div className="frame rv">
-                        <div className="photo" role="img" aria-label="Espaço reservado para a fotografia profissional da Anne">
+                        <div className="photo">
                             {ABOUT?.photoSrc ? (
                                 <Image
                                     src={ABOUT.photoSrc}
                                     alt={ABOUT.photoLabel}
                                     fill
-                                    sizes="(max-width: 900px) 100vw, 40vw"
+                                    sizes="(max-width: 960px) 460px, 40vw"
                                 />
                             ) : (
                                 <span>{ABOUT.photoLabel}</span>

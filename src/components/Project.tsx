@@ -1,39 +1,28 @@
 import { PROJECTS, type Project } from '@/data/content';
 import { isPh, ph } from '@/lib/ph';
 import SectionHead from './SectionHead';
-import ProjectMock from './ProjectMock';
-
-function ActionLink({ href, label, placeholder, primary }: { href: string | null; label: string; placeholder: string; primary?: boolean }) {
-    const cls = `btn ${primary ? 'btn-p' : 'btn-s'} btn-sm`;
-    if (href) {
-        return (
-            <a className={cls} href={href} target="_blank" rel="noopener noreferrer">
-                {label}
-            </a>
-        );
-    }
-    return (
-        <a className={`${cls} is-ph`} href="#" data-ph aria-disabled="true">
-            {placeholder}
-        </a>
-    );
-}
+import ProjectCover from './ProjectCover';
 
 function ProjectCard({ p }: { p: Project }) {
     const incomplete = [p.category, p.name, p.description, p.contribution, ...p.technologies].some(isPh);
+    const links = [
+        p.demoUrl ? { href: p.demoUrl, label: 'Ver no Vercel' } : null,
+        p.repoUrl ? { href: p.repoUrl, label: 'Ver no GitHub' } : null,
+    ].filter((l): l is { href: string; label: string } => l !== null);
+
     return (
         <article className="pc rv">
             <div className="pc-media">
                 {p.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img className="pc-img" src={p.image} alt={`Captura de tela do projeto ${p.name}`} />
+                    <img className="pc-img" src={p.image} alt={`Captura de tela do projeto ${p.name}`} loading="lazy" />
                 ) : (
-                    <ProjectMock kind={p.mock} label="Espaço reservado para a captura de tela do projeto" />
+                    <ProjectCover p={p} />
                 )}
             </div>
             <div className="pc-info">
                 <div className="pc-top">
-                    <span className="num">{p.id}</span>
+                    <span className="num" aria-hidden="true">{p.id}</span>
                     {incomplete ? <span className="draft">Informações a preencher</span> : null}
                 </div>
                 <p className="cat">{ph(p.category)}</p>
@@ -50,10 +39,22 @@ function ProjectCard({ p }: { p: Project }) {
                         </li>
                     ))}
                 </ul>
-                <div className="pc-act">
-                    <ActionLink primary href={p.demoUrl} label="Ver demonstração online" placeholder="[Demonstração online]" />
-                    <ActionLink href={p.repoUrl} label="Ver no GitHub" placeholder="[Repositório no GitHub]" />
-                </div>
+                {links.length ? (
+                    <div className="pc-act">
+                        {links.map((l, i) => (
+                            <a
+                                key={l.href}
+                                className={`btn ${i === 0 ? 'btn-p' : 'btn-s'} btn-sm`}
+                                href={l.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                {l.label}
+                                <span className="visually-hidden"> ({p.name}, abre em nova aba)</span>
+                            </a>
+                        ))}
+                    </div>
+                ) : null}
             </div>
         </article>
     );
@@ -65,9 +66,9 @@ export default function Projects() {
             <div className="wrap">
                 <SectionHead
                     num="02"
-                    label="Trabalhos selecionados"
-                    lines={[<>Projetos<em>.</em></>]}
-                    sub="Estrutura pronta para seus projetos reais. Os campos entre colchetes aguardam preenchimento."
+                    label="Projetos"
+                    lines={[<>O que já construí<em>.</em></>]}
+                    sub="Projetos que desenvolvi, todos com o código aberto no GitHub."
                 />
                 <div className="grid-p">
                     {PROJECTS.map((p) => (

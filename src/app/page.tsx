@@ -11,11 +11,11 @@ import PortfolioEffects from '@/components/PortfolioEffects';
 export default function Home() {
   return (
     <div className="page">
-      <Header />
       <a className="skip" href="#conteudo">
         Pular para o conteúdo
       </a>
-      <main>
+      <Header />
+      <main id="conteudo">
         <Hero />
         <About />
         <Projects />

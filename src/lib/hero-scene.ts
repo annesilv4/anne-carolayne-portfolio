@@ -1,7 +1,6 @@
 import {
     WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, PlaneGeometry, ShaderMaterial, MeshBasicMaterial,
-    Points, BufferGeometry, BufferAttribute, PointsMaterial, CanvasTexture, AdditiveBlending, Color,
-    SRGBColorSpace, NoToneMapping, DoubleSide,
+    CanvasTexture, AdditiveBlending, Color, SRGBColorSpace, NoToneMapping,
 } from 'three';
 
 const LILAC = 0xc4b5fd, VIOLET = 0x8b5cf6, DEEP = 0x6d28d9, ROSE = 0xe9b8ff;
@@ -51,18 +50,6 @@ function glyphTexture(text: string, px: number) {
     return t;
 }
 
-function dotTexture() {
-    const c = document.createElement('canvas');
-    c.width = c.height = 64;
-    const g = c.getContext('2d')!;
-    const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grd.addColorStop(0, 'rgba(255,255,255,1)');
-    grd.addColorStop(0.3, 'rgba(255,255,255,.5)');
-    grd.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
-    return new CanvasTexture(c);
-}
-
 type Spec = Record<string, number>;
 
 interface Item {
@@ -79,10 +66,12 @@ type AnimateFn = (from: number, to: number, opts: { duration: number; ease: 'lin
 export interface HeroSceneOptions {
     animate?: AnimateFn | null;
     reduce?: boolean;
+    /** Área cujo ponteiro inclina a cena (o hero). Sem ela, não há interação. */
+    pointerArea?: HTMLElement | null;
 }
 
 export function init(canvas: HTMLCanvasElement, opts: HeroSceneOptions = {}) {
-    const { animate, reduce = false } = opts;
+    const { animate, reduce = false, pointerArea = null } = opts;
     const host = canvas.parentElement as HTMLElement;
     const small = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
 
@@ -93,7 +82,7 @@ export function init(canvas: HTMLCanvasElement, opts: HeroSceneOptions = {}) {
     const scene = new Scene();
     const camera = new PerspectiveCamera(30, 1, 0.1, 60);
 
-    const root = new Group();   // inclinação com o cursor
+    const root = new Group();   // inclinação pelo ponteiro (só ela mexe neste grupo)
     const ui = new Group();     // rotação lenta da interface
     root.add(ui);
     scene.add(root);
@@ -186,25 +175,6 @@ export function init(canvas: HTMLCanvasElement, opts: HeroSceneOptions = {}) {
     glyph(layerFront, '</>', -1.55, 1.5, 1.6, 1.0, 0.5, 0.8, 130);
     glyph(layerFront, '{ }', 2.1, -0.75, 1.15, 0.9, 0.45, 0.55, 130);
 
-    // partículas luminosas, poucas
-    const N = small ? 36 : 70;
-    const pp = new Float32Array(N * 3), pc = new Float32Array(N * 3), tint = new Color(0xdccfff);
-    for (let i = 0; i < N; i++) {
-        pp[i * 3] = (Math.random() - 0.5) * 7.5;
-        pp[i * 3 + 1] = (Math.random() - 0.5) * 5;
-        pp[i * 3 + 2] = (Math.random() - 0.5) * 4.5;
-        const b = 0.25 + Math.random() * 0.75;
-        pc[i * 3] = tint.r * b; pc[i * 3 + 1] = tint.g * b; pc[i * 3 + 2] = tint.b * b;
-    }
-    const pGeo = new BufferGeometry();
-    pGeo.setAttribute('position', new BufferAttribute(pp, 3));
-    pGeo.setAttribute('color', new BufferAttribute(pc, 3));
-    const dtex = dotTexture();
-    const pMat = new PointsMaterial({ size: 0.09, map: dtex, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: reduce ? 0.8 : 0 });
-    const pts = new Points(pGeo, pMat);
-    ui.add(pts);
-    disposables.push(pGeo, pMat, dtex);
-
     // enquadramento
     const resize = () => {
         const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
@@ -226,35 +196,22 @@ export function init(canvas: HTMLCanvasElement, opts: HeroSceneOptions = {}) {
         else if (it.glyph) it.glyph.opacity = v * it.op;
         it.mesh.position.z = it.z0 - (1 - v) * 0.7;
     };
-    let introAnim: { stop: () => void } | null = null;
-    // Entrada da cena: pode ser tocada de novo (replay) quando a pessoa volta ao hero.
+    // Entrada da cena: toca uma vez, ao carregar.
     const intro = () => {
         if (!A) return;
-        try { introAnim?.stop(); } catch (e) { }
         items.forEach((it) => apply(it, 0));
-        pMat.opacity = 0;
         const total = items.length * 0.045 + 1.1;
         introEnd = uTime.value + total + 0.3;
-        introAnim = A(0, total, {
+        const introAnim = A(0, total, {
             duration: total, ease: 'linear',
             onUpdate: (t: number) => {
                 items.forEach((it) => {
                     const k = Math.min(1, Math.max(0, (t - it.delay) / 1.0));
                     apply(it, 1 - Math.pow(1 - k, 3));
                 });
-                pMat.opacity = Math.min(1, t / total) * 0.8;
             },
         });
         anims.push(introAnim);
-    };
-    // Deixa a cena "apagada", pronta para o replay (a respiração da luz fica suspensa).
-    const reset = () => {
-        if (!A) return;
-        try { introAnim?.stop(); } catch (e) { }
-        items.forEach((it) => apply(it, 0));
-        pMat.opacity = 0;
-        introEnd = Infinity;
-        if (!running) renderer.render(scene, camera);
     };
     if (A) {
         canvas.style.opacity = '1';
@@ -263,20 +220,38 @@ export function init(canvas: HTMLCanvasElement, opts: HeroSceneOptions = {}) {
         // sem Motion: a cena aparece direto e continua animada
         canvas.style.opacity = '1';
         items.forEach((it) => apply(it, 1));
-        pMat.opacity = 0.8;
         introEnd = 0.1;
     }
 
     // Loops infinitos: funções contínuas do relógio (uTime). Não dependem de controles que possam terminar, pausar ou reiniciar.
     const TAU = Math.PI * 2;
     const loops = (t: number) => {
-        layerBack.position.y = Math.sin(t * TAU / 18) * 0.08; layerBack.rotation.z = Math.sin(t * TAU / 18) * 0.006;
-        layerMid.position.y = Math.sin(t * TAU / 14.4 + 1.1) * 0.12; layerMid.rotation.z = Math.sin(t * TAU / 14.4 + 1.1) * 0.01;
-        layerFront.position.y = Math.sin(t * TAU / 11.6 + 2.2) * 0.17; layerFront.rotation.z = Math.sin(t * TAU / 11.6 + 2.2) * 0.014;
-        ui.rotation.y = -0.42 + Math.sin(t * TAU / 28) * 0.13; ui.rotation.x = 0.1 + Math.sin(t * TAU / 28 + 0.8) * 0.03;
-        pts.rotation.y = (t * TAU / 140) % TAU;
+        // flutuação lenta e de pouca amplitude: as camadas se movem em ritmos diferentes, sem chamar mais atenção que o texto
+        layerBack.position.y = Math.sin(t * TAU / 24) * 0.06; layerBack.rotation.z = Math.sin(t * TAU / 24) * 0.004;
+        layerMid.position.y = Math.sin(t * TAU / 19 + 1.1) * 0.09; layerMid.rotation.z = Math.sin(t * TAU / 19 + 1.1) * 0.007;
+        layerFront.position.y = Math.sin(t * TAU / 15 + 2.2) * 0.12; layerFront.rotation.z = Math.sin(t * TAU / 15 + 2.2) * 0.01;
+        ui.rotation.y = -0.42 + Math.sin(t * TAU / 36) * 0.1; ui.rotation.x = 0.1 + Math.sin(t * TAU / 36 + 0.8) * 0.025;
     };
-    let running = false, visible = true, raf = 0, lastFrame = 0, lost = false;
+    // Inclinação pelo ponteiro: os eventos só guardam o alvo; o loop de frames aproxima o grupo
+    // "root" desse alvo com amortecimento exponencial (mesmo ritmo em 60 Hz ou 120 Hz).
+    // Só em dispositivos com mouse e sem "reduzir movimento"; no toque a cena segue só com a flutuação.
+    const TILT_Y = 0.22, TILT_X = 0.12; // radianos (~12,6° e ~6,9°)
+    let tiltX = 0, tiltY = 0;
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const tiltArea = !reduce && finePointer ? pointerArea : null;
+    const onPointerMove = (e: PointerEvent) => {
+        if (e.pointerType !== 'mouse' || !tiltArea) return;
+        const r = tiltArea.getBoundingClientRect();
+        const nx = Math.min(1, Math.max(-1, ((e.clientX - r.left) / r.width) * 2 - 1));
+        const ny = Math.min(1, Math.max(-1, ((e.clientY - r.top) / r.height) * 2 - 1));
+        tiltY = nx * TILT_Y;  // direita → gira para a direita
+        tiltX = ny * TILT_X;  // cima → inclina para cima
+    };
+    const onPointerLeave = () => { tiltX = 0; tiltY = 0; };
+    tiltArea?.addEventListener('pointermove', onPointerMove, { passive: true });
+    tiltArea?.addEventListener('pointerleave', onPointerLeave, { passive: true });
+
+    let running = false, visible = true, raf = 0, lastFrame = 0, lost = false, prevNow = 0;
     const t0 = performance.now();
     const frame = (now: number) => {
         raf = 0;
@@ -284,6 +259,11 @@ export function init(canvas: HTMLCanvasElement, opts: HeroSceneOptions = {}) {
         lastFrame = performance.now();
         uTime.value = (now - t0) / 1000;
         loops(uTime.value);
+        const dt = prevNow ? Math.min(0.1, (now - prevNow) / 1000) : 0;
+        prevNow = now;
+        const k = 1 - Math.exp(-dt * 3.2); // ~0,7 s para chegar perto do alvo
+        root.rotation.y += (tiltY - root.rotation.y) * k;
+        root.rotation.x += (tiltX - root.rotation.x) * k;
         const t = uTime.value;
         if (introEnd && t > introEnd) {
             // respiração da luz: pequenas variações de intensidade, sempre ativas
@@ -293,7 +273,6 @@ export function init(canvas: HTMLCanvasElement, opts: HeroSceneOptions = {}) {
                 u.uFill.value = d.f0 * k; u.uBorder.value = d.b0 * (0.88 + 0.12 * Math.sin(t * 0.7 + i * 0.5));
             }
             for (let i = 0; i < items.length; i++) { const g = items[i].glyph; if (g) g.opacity = items[i].op * (0.82 + 0.18 * Math.sin(t * 0.9 + i)); }
-            pMat.opacity = 0.72 + 0.1 * Math.sin(t * 0.8);
         }
         renderer.render(scene, camera);
         raf = requestAnimationFrame(frame);
@@ -302,9 +281,12 @@ export function init(canvas: HTMLCanvasElement, opts: HeroSceneOptions = {}) {
         if (reduce || running || lost || !visible || document.hidden) return;
         running = true; lastFrame = performance.now(); raf = requestAnimationFrame(frame);
     };
-    const stop = () => { running = false; cancelAnimationFrame(raf); raf = 0; };
+    const stop = () => { running = false; cancelAnimationFrame(raf); raf = 0; prevNow = 0; };
 
-    const io = new IntersectionObserver((es) => { visible = es[0].isIntersecting; visible ? start() : stop(); }, { threshold: 0 });
+    const io = new IntersectionObserver((es) => {
+        visible = es[0].isIntersecting;
+        if (visible) start(); else stop();
+    }, { threshold: 0 });
     io.observe(canvas);
     const onVis = () => (document.hidden ? stop() : start());
     document.addEventListener('visibilitychange', onVis);
@@ -328,12 +310,12 @@ export function init(canvas: HTMLCanvasElement, opts: HeroSceneOptions = {}) {
     if (reduce) renderer.render(scene, camera); else start();
 
     return {
-        replay: intro,
-        reset,
         dispose() {
             stop(); clearInterval(watch); io.disconnect(); ro.disconnect();
             document.removeEventListener('visibilitychange', onVis);
-            anims.forEach((a) => { try { a.stop(); } catch (e) { } });
+            tiltArea?.removeEventListener('pointermove', onPointerMove);
+            tiltArea?.removeEventListener('pointerleave', onPointerLeave);
+            anims.forEach((a) => { try { a.stop(); } catch { } });
             disposables.forEach((d) => d.dispose());
             mats.forEach((m) => m.dispose());
             renderer.dispose();

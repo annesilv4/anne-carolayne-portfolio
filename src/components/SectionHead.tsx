@@ -16,7 +16,10 @@ export default function SectionHead({ num, label, lines, sub }: Props) {
             <h2>
                 {lines.map((l, i) => (
                     <span className="ln" key={i}>
-                        <span>{l}</span>
+                        <span>
+                            {l}
+                            {i < lines.length - 1 ? ' ' : null}
+                        </span>
                     </span>
                 ))}
             </h2>

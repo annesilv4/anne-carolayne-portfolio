@@ -1,42 +1,54 @@
 'use client';
 
 import { useRef, useState, type FormEvent } from 'react';
+import { CONTACTS } from '@/data/content';
+
+const EMAIL = CONTACTS.find((c) => c.id === 'email')?.value ?? '';
 
 /**
- * Formulário de contato (por enquanto apenas valida e confirma na tela).
- * Para enviar de verdade, conecte `onSubmit` a uma rota de API, a um serviço de e-mail ou a um formulário externo.
+ * Formulário de contato via `mailto:`: monta a mensagem e abre o aplicativo de e-mail da pessoa,
+ * que conclui o envio por lá. Nada é enviado por este site.
  */
 export default function ContactForm() {
-    const [sent, setSent] = useState(false);
+    const [opened, setOpened] = useState(false);
     const ref = useRef<HTMLFormElement>(null);
 
     const submit = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (ref.current && !ref.current.reportValidity()) return;
-        setSent(true);
+        const form = ref.current;
+        if (!form || !form.reportValidity()) return;
+        const data = new FormData(form);
+        const nome = String(data.get('nome') ?? '').trim();
+        const mensagem = String(data.get('mensagem') ?? '').trim();
+        const subject = `Contato pelo portfólio — ${nome}`;
+        const body = `${mensagem}\n\n${nome}`;
+        window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        setOpened(true);
     };
 
     return (
-        <form className="form rv" ref={ref} onSubmit={submit}>
+        <form className="form rv" ref={ref} onSubmit={submit} aria-describedby="form-nota">
             <div className="fld">
                 <label htmlFor="f-nome">Nome</label>
                 <input id="f-nome" name="nome" type="text" autoComplete="name" placeholder="Como posso te chamar?" required />
             </div>
             <div className="fld">
-                <label htmlFor="f-email">E-mail</label>
-                <input id="f-email" name="email" type="email" autoComplete="email" placeholder="voce@exemplo.com" required />
-            </div>
-            <div className="fld">
                 <label htmlFor="f-msg">Mensagem</label>
-                <textarea id="f-msg" name="mensagem" placeholder="Conte um pouco sobre o que você precisa" required />
+                <textarea id="f-msg" name="mensagem" placeholder="Sobre o que você quer conversar?" required />
             </div>
-            {sent ? (
-                <p className="ok" role="status">
-                    Mensagem enviada. Obrigada pelo contato!
-                </p>
-            ) : null}
+            <p className="form-note" id="form-nota">
+                Ao clicar em enviar, seu aplicativo de e-mail será aberto com a mensagem pronta. O envio é concluído por lá.
+            </p>
+            <p className="ok" role="status">
+                {opened ? (
+                    <>
+                        Abrimos seu aplicativo de e-mail. Se nada aconteceu, escreva direto para{' '}
+                        <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
+                    </>
+                ) : null}
+            </p>
             <button className="btn btn-p" type="submit">
-                Enviar mensagem
+                Enviar por e-mail
             </button>
         </form>
     );

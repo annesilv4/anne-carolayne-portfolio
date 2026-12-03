@@ -10,6 +10,8 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const indRef = useRef<HTMLSpanElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const burgerRef = useRef<HTMLButtonElement>(null);
   const firstMove = useRef(true);
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -51,7 +53,11 @@ export default function Header() {
       if (window.innerWidth > 960) setMenuOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key !== 'Escape') return;
+      setMenuOpen((open) => {
+        if (open) burgerRef.current?.focus(); // devolve o foco ao botão que abriu o menu
+        return false;
+      });
     };
     window.addEventListener('resize', onResize);
     document.addEventListener('keydown', onKey);
@@ -62,11 +68,21 @@ export default function Header() {
     };
   }, [moveInd]);
 
+  // menu aberto: trava a rolagem da página e leva o foco ao primeiro item
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!menuOpen) return;
+    root.classList.add('menu-open');
+    const first = panelRef.current?.querySelector<HTMLElement>('a');
+    first?.focus({ preventScroll: true });
+    return () => root.classList.remove('menu-open');
+  }, [menuOpen]);
+
   return (
     <header className="site" data-menu={menuOpen ? 'true' : 'false'}>
       <div className="wrap">
         <a className="brand" href="#inicio" aria-label={`${PROFILE.name}, ir para o início`}>
-          <span className="brand-txt" data-text={PROFILE.name}>{PROFILE.name}</span>
+          <span className="brand-txt" data-text={PROFILE.name} aria-hidden="true">{PROFILE.name}</span>
           <span className="brand-caret" aria-hidden="true">_</span>
         </a>
         <nav className="nav-d" aria-label="Principal" ref={navRef}>
@@ -81,6 +97,7 @@ export default function Header() {
           Vamos conversar<span aria-hidden="true">↗</span>
         </a>
         <button
+          ref={burgerRef}
           className="burger"
           type="button"
           aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
@@ -95,7 +112,7 @@ export default function Header() {
       </div>
       <div className="progress" id="progress" aria-hidden="true" />
       <div className="mback" aria-hidden="true" onClick={closeMenu} />
-      <nav className="mpanel" id="mpanel" aria-label="Menu móvel">
+      <nav className="mpanel" id="mpanel" aria-label="Menu móvel" ref={panelRef}>
         {NAV.map((n) => (
           <a key={n.id} href={`#${n.id}`} aria-current={active === n.id ? 'page' : undefined} onClick={closeMenu}>
             {n.label}
