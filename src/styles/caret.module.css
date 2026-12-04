@@ -1,0 +1,11 @@
+/* Cursor "_" piscando ao lado do nome (cabeçalho e rodapé).
+   Os componentes usam via `composes: caret from '...'`. */
+.caret {
+  animation: caret 1.1s steps(1) infinite
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0
+  }
+}

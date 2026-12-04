@@ -2,6 +2,9 @@ import { PROJECTS, type Project } from '@/data/content';
 import { isPh, ph } from '@/lib/ph';
 import SectionHead from './SectionHead';
 import ProjectCover from './ProjectCover';
+import styles from './Project.module.css';
+import section from '@/styles/section.module.css';
+import buttons from '@/styles/buttons.module.css';
 
 function ProjectCard({ p }: { p: Project }) {
     const incomplete = [p.category, p.name, p.description, p.contribution, ...p.technologies].some(isPh);
@@ -11,28 +14,28 @@ function ProjectCard({ p }: { p: Project }) {
     ].filter((l): l is { href: string; label: string } => l !== null);
 
     return (
-        <article className="pc rv">
-            <div className="pc-media">
+        <article className={`${styles.card} rv`}>
+            <div className={styles.media}>
                 {p.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img className="pc-img" src={p.image} alt={`Captura de tela do projeto ${p.name}`} loading="lazy" />
+                    <img className={styles.image} src={p.image} alt={`Captura de tela do projeto ${p.name}`} loading="lazy" />
                 ) : (
                     <ProjectCover p={p} />
                 )}
             </div>
-            <div className="pc-info">
-                <div className="pc-top">
-                    <span className="num" aria-hidden="true">{p.id}</span>
-                    {incomplete ? <span className="draft">Informações a preencher</span> : null}
+            <div className={styles.info}>
+                <div className={styles.top}>
+                    <span className={styles.number} aria-hidden="true">{p.id}</span>
+                    {incomplete ? <span className={styles.draft}>Informações a preencher</span> : null}
                 </div>
-                <p className="cat">{ph(p.category)}</p>
+                <p className={styles.category}>{ph(p.category)}</p>
                 <h3>{ph(p.name)}</h3>
                 <p>{ph(p.description)}</p>
-                <p className="contrib">
+                <p className={styles.contribution}>
                     <b>Minha contribuição</b>
                     <span>{ph(p.contribution)}</span>
                 </p>
-                <ul className="chips" aria-label="Tecnologias utilizadas">
+                <ul className={styles.chips} aria-label="Tecnologias utilizadas">
                     {p.technologies.map((t, i) => (
                         <li key={`${t}-${i}`} className={isPh(t) ? 'ph' : undefined}>
                             {t}
@@ -40,11 +43,12 @@ function ProjectCard({ p }: { p: Project }) {
                     ))}
                 </ul>
                 {links.length ? (
-                    <div className="pc-act">
+                    <div className={styles.actions}>
                         {links.map((l, i) => (
                             <a
                                 key={l.href}
-                                className={`btn ${i === 0 ? 'btn-p' : 'btn-s'} btn-sm`}
+                                className={`${buttons.btn} ${i === 0 ? buttons.primary : buttons.secondary} ${buttons.small}`}
+                                data-fx="press"
                                 href={l.href}
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -62,7 +66,7 @@ function ProjectCard({ p }: { p: Project }) {
 
 export default function Projects() {
     return (
-        <section id="projects" className="sec">
+        <section id="projects" className={section.section} data-fx="section">
             <div className="wrap">
                 <SectionHead
                     num="02"
@@ -70,7 +74,7 @@ export default function Projects() {
                     lines={[<>O que já construí<em>.</em></>]}
                     sub="Projetos que desenvolvi, todos com o código aberto no GitHub."
                 />
-                <div className="grid-p">
+                <div className={styles.grid}>
                     {PROJECTS.map((p) => (
                         <ProjectCard key={p.id} p={p} />
                     ))}

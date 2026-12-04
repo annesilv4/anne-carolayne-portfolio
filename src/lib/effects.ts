@@ -12,6 +12,9 @@ type Stop = () => void;
  *   a única exceção é a inclinação da cena 3D do hero, feita dentro de hero-scene.ts;
  * - cada revelação toca uma única vez, na primeira vez que o elemento aparece;
  * - com "reduzir movimento" ligado, tudo fica estático.
+ *
+ * Os estilos vêm de CSS Modules (nomes de classe gerados), então os elementos são encontrados por
+ * atributos `data-fx` ou pelas classes globais de animação (.m-in, .rv, .ln).
  */
 export function initEffects(): () => void {
   const $$ = <T extends Element = HTMLElement>(sel: string) => Array.from(document.querySelectorAll<T>(sel));
@@ -198,8 +201,8 @@ export function initEffects(): () => void {
       );
     };
   };
-  const brandDecode = makeDecoder(document.querySelector<HTMLElement>('.brand-txt'));
-  const footDecode = makeDecoder(document.querySelector<HTMLElement>('.foot-name'));
+  const brandDecode = makeDecoder(document.querySelector<HTMLElement>('[data-fx="brand-name"]'));
+  const footDecode = makeDecoder(document.querySelector<HTMLElement>('[data-fx="footer-name"]'));
   // espera a fonte do nome carregar: a largura travada precisa ser a da fonte final
   let alive = true;
   stops.push(() => (alive = false));
@@ -234,22 +237,22 @@ export function initEffects(): () => void {
         animate(
           sp,
           { transform: ['translateY(110%)', 'translateY(0%)'] },
-          { duration: 0.9, delay: stagger(0.1, { startDelay: h.closest('.hero') ? 0.15 : 0 }), ease },
+          { duration: 0.9, delay: stagger(0.1, { startDelay: h.closest('#inicio') ? 0.15 : 0 }), ease },
         ),
       );
       after(a, () => sp.forEach((s) => (s.style.transform = '')));
     };
-    if (h.closest('.hero')) play();
+    if (h.closest('#inicio')) play();
     else reveal(h, 0.4, play);
   });
 
-  // Linha de abertura de cada seção
-  const secs = $$('.sec');
+  // Linha de abertura de cada seção (o CSS lê data-line: "pre" = recolhida, "in" = desenhada)
+  const secs = $$('[data-fx="section"]');
   secs.forEach((sc) => {
-    sc.classList.add('pre');
-    reveal(sc, 0.05, () => sc.classList.add('in'));
+    sc.dataset.line = 'pre';
+    reveal(sc, 0.05, () => (sc.dataset.line = 'in'));
   });
-  stops.push(() => secs.forEach((sc) => sc.classList.remove('pre', 'in')));
+  stops.push(() => secs.forEach((sc) => sc.removeAttribute('data-line')));
 
   // Revelações .rv (elementos vizinhos que entram juntos ganham um pequeno atraso escalonado)
   $$('.rv').forEach((el) => {
@@ -263,7 +266,7 @@ export function initEffects(): () => void {
   });
 
   // Nome no rodapé: decodifica na primeira vez que o rodapé aparece
-  const foot = document.querySelector('.foot');
+  const foot = document.querySelector('[data-fx="footer"]');
   if (foot) reveal(foot, 0.3, () => footDecode(1.1, 0.1));
 
   /* ------------------------------------------------------------------
@@ -275,7 +278,7 @@ export function initEffects(): () => void {
     touched.add(el as HTMLElement);
   };
   const hero = document.getElementById('inicio');
-  const vis = hero?.querySelector('.vis');
+  const vis = hero?.querySelector('[data-fx="hero-visual"]');
   if (hero && vis) linked(vis, { y: [0, -48] }, { target: hero, offset: ['start start', 'end start'] });
   const bar = document.getElementById('progress');
   if (bar) linked(bar, { scaleX: [0, 1] }, undefined);
@@ -285,13 +288,13 @@ export function initEffects(): () => void {
    * ------------------------------------------------------------------ */
   const to = (el: Element, v: Record<string, number>, d: number) => animate(el, v, { duration: d });
   stops.push(
-    hover('.brand', () => {
+    hover('[data-fx="brand"]', () => {
       brandDecode(0.6, 0);
     }),
-    hover('.foot-brand', () => {
+    hover('[data-fx="footer-brand"]', () => {
       footDecode(0.6, 0);
     }),
-    press('.btn, .links a', (el) => {
+    press('[data-fx="press"]', (el) => {
       to(el, { scale: 0.97 }, 0.1);
       return () => to(el, { scale: 1 }, 0.2);
     }),

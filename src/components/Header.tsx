@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { animate } from 'motion';
 import { NAV, PROFILE } from '@/data/content';
 import { useActiveSection } from '@/lib/useActiveSection';
+import styles from './Header.module.css';
 
 export default function Header() {
   const { active } = useActiveSection();
@@ -79,26 +80,26 @@ export default function Header() {
   }, [menuOpen]);
 
   return (
-    <header className="site" data-menu={menuOpen ? 'true' : 'false'}>
-      <div className="wrap">
-        <a className="brand" href="#inicio" aria-label={`${PROFILE.name}, ir para o início`}>
-          <span className="brand-txt" data-text={PROFILE.name} aria-hidden="true">{PROFILE.name}</span>
-          <span className="brand-caret" aria-hidden="true">_</span>
+    <header className={styles.header} data-menu={menuOpen ? 'true' : 'false'}>
+      <div className={`wrap ${styles.bar}`}>
+        <a className={styles.brand} data-fx="brand" href="#inicio" aria-label={`${PROFILE.name}, ir para o início`}>
+          <span className={styles.brandText} data-fx="brand-name" data-text={PROFILE.name} aria-hidden="true">{PROFILE.name}</span>
+          <span className={styles.brandCaret} aria-hidden="true">_</span>
         </a>
-        <nav className="nav-d" aria-label="Principal" ref={navRef}>
+        <nav className={styles.nav} aria-label="Principal" ref={navRef}>
           {NAV.map((n) => (
             <a key={n.id} href={`#${n.id}`} aria-current={active === n.id ? 'page' : undefined} onClick={closeMenu}>
               {n.label}
             </a>
           ))}
-          <span className="nav-ind" id="navInd" ref={indRef} aria-hidden="true" />
+          <span className={styles.navIndicator} id="navInd" ref={indRef} aria-hidden="true" />
         </nav>
-        <a className="hcta" href="#contato" aria-current={inContact ? 'page' : undefined}>
+        <a className={styles.cta} href="#contato" aria-current={inContact ? 'page' : undefined}>
           Vamos conversar<span aria-hidden="true">↗</span>
         </a>
         <button
           ref={burgerRef}
-          className="burger"
+          className={styles.burger}
           type="button"
           aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
           aria-expanded={menuOpen}
@@ -110,9 +111,9 @@ export default function Header() {
           <i aria-hidden="true" />
         </button>
       </div>
-      <div className="progress" id="progress" aria-hidden="true" />
-      <div className="mback" aria-hidden="true" onClick={closeMenu} />
-      <nav className="mpanel" id="mpanel" aria-label="Menu móvel" ref={panelRef}>
+      <div className={styles.progress} id="progress" aria-hidden="true" />
+      <div className={styles.backdrop} aria-hidden="true" onClick={closeMenu} />
+      <nav className={styles.panel} id="mpanel" aria-label="Menu móvel" ref={panelRef}>
         {NAV.map((n) => (
           <a key={n.id} href={`#${n.id}`} aria-current={active === n.id ? 'page' : undefined} onClick={closeMenu}>
             {n.label}
@@ -120,7 +121,7 @@ export default function Header() {
         ))}
         {contactInNav ? null : (
           <a
-            className="mcta"
+            className={styles.panelCta}
             href="#contato"
             style={{ '--i': NAV.length } as CSSProperties}
             aria-current={inContact ? 'page' : undefined}

@@ -1,0 +1,41 @@
+/* Seções de conteúdo (Sobre, Projetos, Habilidades, Contato) */
+.section {
+  position: relative;
+  padding: clamp(80px, 10vw, 144px) 0;
+  border-top: 1px solid var(--ln)
+}
+
+.section :global(.wrap) {
+  position: relative
+}
+
+/* fio de luz no topo de cada seção: desenha uma vez quando a seção aparece
+   (o estado vem de data-line, definido em lib/effects.ts) */
+.section::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -1px;
+  width: min(560px, 62%);
+  height: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, var(--v5), transparent);
+  opacity: .75;
+  transition: transform 1.2s var(--ease);
+  pointer-events: none
+}
+
+.section[data-line="pre"]::before {
+  transform: translateX(-50%) scaleX(0)
+}
+
+.section[data-line="in"]::before {
+  transform: translateX(-50%) scaleX(1)
+}
+
+/* texto de apoio abaixo do título (SectionHead e Contato) */
+.sub {
+  margin-top: 24px;
+  max-width: 34em;
+  color: var(--mu)
+}

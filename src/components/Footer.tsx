@@ -1,5 +1,6 @@
 import { CONTACTS, PROFILE } from '@/data/content';
 import CurrentYear from './CurrentYear';
+import styles from './Footer.module.css';
 
 export default function Footer() {
     const gh = CONTACTS.find((c) => c.id === 'github');
@@ -10,19 +11,19 @@ export default function Footer() {
     ];
 
     return (
-        <footer className="foot">
+        <footer className={styles.footer} data-fx="footer">
             <div className="wrap">
-                <div className="foot-in">
-                    <a className="foot-brand" href="#inicio" aria-label={`${PROFILE.name}, voltar ao início`}>
+                <div className={styles.inner}>
+                    <a className={styles.brand} data-fx="footer-brand" href="#inicio" aria-label={`${PROFILE.name}, voltar ao início`}>
                         <span>
-                            <span className="foot-line">
-                                <b className="foot-name" data-text={PROFILE.name} aria-hidden="true">{PROFILE.name}</b>
-                                <span className="foot-caret" aria-hidden="true">_</span>
+                            <span className={styles.line}>
+                                <b className={styles.name} data-fx="footer-name" data-text={PROFILE.name} aria-hidden="true">{PROFILE.name}</b>
+                                <span className={styles.caret} aria-hidden="true">_</span>
                             </span>
                             <small aria-hidden="true">{PROFILE.role}</small>
                         </span>
                     </a>
-                    <nav className="foot-links" aria-label="Redes e contato">
+                    <nav className={styles.links} aria-label="Redes e contato">
                         {social.map((s) =>
                             s.href ? (
                                 <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer">
@@ -37,7 +38,7 @@ export default function Footer() {
                         <a href="#contato">Contato</a>
                     </nav>
                 </div>
-                <p className="foot-copy">© <CurrentYear /> {PROFILE.name}</p>
+                <p className={styles.copy}>© <CurrentYear /> {PROFILE.name}</p>
             </div>
         </footer>
     );

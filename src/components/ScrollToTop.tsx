@@ -1,13 +1,14 @@
 'use client';
 
 import { useActiveSection } from '@/lib/useActiveSection';
+import styles from './ScrollToTop.module.css';
 
 export default function ScrollToTop() {
     const { showTop } = useActiveSection();
     if (!showTop) return null;
     return (
         <button
-            className="totop"
+            className={styles.button}
             type="button"
             aria-label="Voltar ao topo"
             onClick={() => {

@@ -1,0 +1,21 @@
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 26px;
+  font: 500 13px/1 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--mu)
+}
+
+.eyebrow b {
+  color: var(--v4);
+  font-weight: 500
+}
+
+.title {
+  font-size: clamp(40px, 7.2vw, 112px);
+  line-height: .92;
+  letter-spacing: -.005em
+}

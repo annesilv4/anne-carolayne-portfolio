@@ -1,0 +1,94 @@
+.footer {
+  padding: 44px 0 28px;
+  border-top: 1px solid var(--ln);
+  color: var(--mu);
+  font-size: 15px
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px
+}
+
+/* sem cor própria: herda a do rodapé, como acontecia com o reset original `.page a` */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px
+}
+
+.brand>span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: 2px
+}
+
+.name {
+  font-family: var(--disp);
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: .01em;
+  text-transform: uppercase
+}
+
+.caret {
+  composes: caret from '../styles/caret.module.css';
+  color: var(--v3);
+  font: 500 17px/1 var(--mono)
+}
+
+.brand small {
+  color: var(--mu);
+  font-size: 14px
+}
+
+.links {
+  display: flex;
+  gap: 24px
+}
+
+.links a {
+  position: relative;
+  color: var(--mu);
+  font-size: 15px;
+  transition: color .2s
+}
+
+.links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1px;
+  background: var(--v4);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform .3s var(--ease)
+}
+
+.links a:hover {
+  color: var(--tx)
+}
+
+.links a:hover::after {
+  transform: scaleX(1)
+}
+
+.footer .copy {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ln);
+  color: var(--mu);
+  font-size: 14px
+}

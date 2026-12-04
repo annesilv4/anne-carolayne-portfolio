@@ -20,7 +20,7 @@ export default function HeroCanvas() {
                 scene = init(canvas, {
                     animate: reduce ? null : (from, to, o) => animate(from, to, o),
                     reduce,
-                    pointerArea: canvas.closest<HTMLElement>('.hero'),
+                    pointerArea: canvas.closest<HTMLElement>('#inicio'),
                 });
             } catch {
                 canvas.parentElement?.classList.add('no-gl');

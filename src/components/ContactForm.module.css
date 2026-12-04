@@ -1,0 +1,78 @@
+.form {
+  display: grid;
+  gap: 20px;
+  padding: clamp(22px, 3vw, 36px);
+  border: 1px solid var(--ln);
+  border-radius: var(--r3);
+  background: var(--s1)
+}
+
+.field {
+  display: grid;
+  gap: 8px
+}
+
+.field label {
+  font-size: 15px;
+  font-weight: 600;
+  transition: color .2s
+}
+
+.field:focus-within label {
+  color: var(--v3)
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #3A3550;
+  border-radius: var(--r2);
+  background: var(--bg);
+  color: var(--tx);
+  font: inherit;
+  font-size: 16px;
+  transition: border-color .2s, box-shadow .2s
+}
+
+.field textarea {
+  min-height: 148px;
+  resize: vertical
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: #8A84A0
+}
+
+.field input:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--v4);
+  box-shadow: 0 0 0 3px rgba(167, 139, 250, .2)
+}
+
+.note {
+  color: var(--mu);
+  font-size: 14px;
+  line-height: 1.5
+}
+
+/* mensagem de status (fica oculta enquanto está vazia) */
+.form .status {
+  padding: 12px 14px;
+  border: 1px solid #3E6B57;
+  border-radius: var(--r2);
+  background: rgba(52, 211, 153, .08);
+  color: #B7F0D8;
+  font-size: 15px
+}
+
+.form .status:empty {
+  display: none
+}
+
+.status a {
+  text-decoration: underline;
+  text-underline-offset: 3px
+}

@@ -1,9 +1,11 @@
 import { SKILLS } from '@/data/content';
 import SectionHead from './SectionHead';
+import styles from './Skills.module.css';
+import section from '@/styles/section.module.css';
 
 export default function Skills() {
     return (
-        <section id="skills" className="sec">
+        <section id="skills" className={section.section} data-fx="section">
             <div className="wrap">
                 <SectionHead
                     num="03"
@@ -11,12 +13,12 @@ export default function Skills() {
                     lines={[<>Com o que eu trabalho<em>.</em></>]}
                     sub="Tecnologias e práticas que uso no trabalho e nos estudos, organizadas por área."
                 />
-                <div className="skills">
+                <div className={styles.skills}>
                     {SKILLS.map((g) => (
-                        <div className="sk rv" key={g.id}>
+                        <div className={`${styles.group} rv`} key={g.id}>
                             <h3>{g.title}</h3>
                             <p>{g.description}</p>
-                            <ul className="tags">
+                            <ul className={styles.tags}>
                                 {g.tags.map((t) => (
                                     <li key={t}>{t}</li>
                                 ))}

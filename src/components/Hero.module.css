@@ -1,0 +1,233 @@
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(36px, 4vw, 64px) 0 clamp(48px, 6vw, 88px)
+}
+
+/* grade técnica ao fundo, concentrada atrás do visual */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(var(--ln) 1px, transparent 1px), linear-gradient(90deg, var(--ln) 1px, transparent 1px);
+  background-size: 56px 56px;
+  opacity: .3;
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 70% 40%, #000 0%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 70% at 70% 40%, #000 0%, transparent 75%);
+  pointer-events: none
+}
+
+/* grade interna (aplicada junto com .wrap) */
+.hero .grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+  align-items: center
+}
+
+.hero .tag {
+  grid-column: 1/-1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 18px;
+  font: 500 13px/1 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--mu)
+}
+
+.tag b {
+  color: var(--tx);
+  font-weight: 500
+}
+
+.location {
+  white-space: nowrap
+}
+
+.tag i {
+  flex: 0 0 40px;
+  height: 1px;
+  background: var(--v5)
+}
+
+/* indicador de disponibilidade: o único ponto que pulsa na página */
+.pulse {
+  display: block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--v4);
+  animation: pulse 2.8s ease-out infinite
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(167, 139, 250, .5)
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px rgba(167, 139, 250, 0)
+  }
+}
+
+.text {
+  grid-column: 1/9;
+  grid-row: 2;
+  position: relative;
+  z-index: 2;
+  padding: clamp(16px, 2.4vw, 32px) 0
+}
+
+.hero h1 {
+  margin-left: -.03em;
+  font-size: clamp(76px, 11.6vw, 176px);
+  line-height: .88;
+  letter-spacing: -.005em
+}
+
+.role {
+  margin-top: 30px;
+  font-size: clamp(19px, 2vw, 26px);
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--v3)
+}
+
+.lead {
+  margin-top: 14px;
+  max-width: 27em;
+  font-size: clamp(16px, 1.35vw, 18px);
+  color: var(--mu)
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px
+}
+
+/* visual 3D */
+.visual {
+  grid-column: 7/13;
+  grid-row: 2;
+  position: relative;
+  min-height: 600px
+}
+
+.visual::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(124, 58, 237, .22), rgba(124, 58, 237, .06) 55%, transparent);
+  pointer-events: none
+}
+
+.visual canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none
+}
+
+/* ===== Faixa de tecnologias ===== */
+.marquee {
+  overflow: hidden;
+  padding: 20px 0;
+  border-top: 1px solid var(--ln);
+  border-bottom: 1px solid var(--ln);
+  background: var(--s1)
+}
+
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  animation: marquee 80s linear infinite
+}
+
+.marqueeTrack span {
+  display: flex;
+  align-items: center;
+  gap: 56px;
+  padding-right: 56px;
+  white-space: nowrap;
+  font: 400 clamp(30px, 4.4vw, 60px)/1 var(--disp);
+  text-transform: uppercase;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(196, 181, 253, .55)
+}
+
+.marqueeTrack span::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--v5);
+  transform: rotate(45deg)
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%)
+  }
+}
+
+/* ===== Responsivo ===== */
+@media (max-width:960px) {
+  .hero .grid {
+    grid-template-columns: minmax(0, 1fr)
+  }
+
+  .tag,
+  .text,
+  .visual {
+    grid-column: 1/-1
+  }
+
+  .text {
+    padding-bottom: 0
+  }
+
+  .visual {
+    grid-row: 3;
+    min-height: 380px
+  }
+}
+
+@media (max-width:700px) {
+  .hero .tag {
+    flex-wrap: wrap;
+    row-gap: 10px;
+    font-size: 12px;
+    letter-spacing: .03em
+  }
+
+  .tag b {
+    white-space: nowrap
+  }
+
+  .tag i {
+    flex-basis: 16px
+  }
+
+  .cta a {
+    flex: 1 1 100%
+  }
+
+  .visual {
+    min-height: 300px
+  }
+}

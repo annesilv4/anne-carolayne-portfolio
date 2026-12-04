@@ -3,6 +3,8 @@ import { CONTACTS, type Contact as ContactItem } from '@/data/content';
 import { isPh } from '@/lib/ph';
 import SectionHead from './SectionHead';
 import ContactForm from './ContactForm';
+import styles from './Contact.module.css';
+import section from '@/styles/section.module.css';
 
 const outline = (children: ReactNode) => (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -43,19 +45,19 @@ function ContactLink({ c }: { c: ContactItem }) {
                 <small>{c.label}</small>
                 <span className={isPh(c.value) ? 'ph' : undefined}>{c.value}</span>
             </div>
-            <b className="ar" aria-hidden="true">↗</b>
+            <b className={styles.arrow} aria-hidden="true">↗</b>
         </>
     );
     if (!c.href) {
         return (
-            <a href="#" data-ph aria-disabled="true">
+            <a href="#" data-ph data-fx="press" aria-disabled="true">
                 {body}
             </a>
         );
     }
     const external = /^https?:/.test(c.href);
     return (
-        <a href={c.href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...(c.id === 'cv' ? { download: true } : {})}>
+        <a href={c.href} data-fx="press" {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...(c.id === 'cv' ? { download: true } : {})}>
             {body}
         </a>
     );
@@ -63,15 +65,15 @@ function ContactLink({ c }: { c: ContactItem }) {
 
 export default function Contact() {
     return (
-        <section id="contato" className="sec">
+        <section id="contato" className={section.section} data-fx="section">
             <div className="wrap">
                 <SectionHead num="04" label="Contato" lines={[<>Fale comigo<em>.</em></>]} />
-                <div className="contact">
+                <div className={styles.contact}>
                     <div className="rv">
-                        <p className="sub">
+                        <p className={section.sub}>
                             Está com uma vaga aberta ou quer conversar sobre front-end? Escreva por um destes canais ou pelo formulário.
                         </p>
-                        <div className="links">
+                        <div className={styles.links}>
                             {CONTACTS.map((c) => (
                                 <ContactLink key={c.id} c={c} />
                             ))}

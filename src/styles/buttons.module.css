@@ -1,0 +1,52 @@
+/* Botões compartilhados (Hero, cards de projeto e formulário de contato) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 1px solid transparent;
+  border-radius: var(--r2);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .2s, border-color .2s, color .2s
+}
+
+.primary {
+  background: var(--v6);
+  color: #fff
+}
+
+/* links herdam a cor do texto ao redor, como no reset original `.page a` */
+a.primary {
+  color: inherit
+}
+
+.primary:hover {
+  background: var(--v7)
+}
+
+.secondary {
+  background: transparent;
+  color: var(--tx);
+  border-color: var(--ln2)
+}
+
+/* links herdam a cor do texto ao redor, como no reset original `.page a` */
+a.secondary {
+  color: inherit
+}
+
+.secondary:hover {
+  border-color: var(--v4);
+  background: rgba(139, 92, 246, .08)
+}
+
+.small {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px
+}
